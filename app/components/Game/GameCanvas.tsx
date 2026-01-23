@@ -128,33 +128,52 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
     const w = ctx.canvas.width;
     const h = ctx.canvas.height;
 
-    // Sky Gradient - Sunny Beach Sky
-    const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, '#87CEEB'); // Sky Blue
-    gradient.addColorStop(0.7, '#B0E0E6'); // Powder Blue
-    gradient.addColorStop(1, '#F0E68C'); // Khaki (horizon)
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, w, h);
+    // Sky Gradient - Malaga Mediterranean Sky
+    const skyGradient = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+    skyGradient.addColorStop(0, '#1E90FF'); // Dodger Blue (bright Mediterranean sky)
+    skyGradient.addColorStop(0.5, '#87CEEB'); // Sky Blue
+    skyGradient.addColorStop(1, '#E0F6FF'); // Light blue horizon
+    ctx.fillStyle = skyGradient;
+    ctx.fillRect(0, 0, w, h * 0.6);
 
-    // Sun
-    ctx.fillStyle = '#FFD700'; // Gold
+    // Sun - Bright Malaga sun with orange/yellow gradient
+    const sunX = w - 150;
+    const sunY = 100;
+    const sunRadius = 70;
+    
+    // Sun glow (outer)
+    const sunGlow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sunRadius * 2);
+    sunGlow.addColorStop(0, 'rgba(255, 200, 50, 0.8)');
+    sunGlow.addColorStop(0.5, 'rgba(255, 165, 0, 0.3)');
+    sunGlow.addColorStop(1, 'rgba(255, 165, 0, 0)');
+    ctx.fillStyle = sunGlow;
     ctx.beginPath();
-    ctx.arc(w - 150, 100, 60, 0, Math.PI * 2);
+    ctx.arc(sunX, sunY, sunRadius * 2, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Sun core with gradient
+    const sunCore = ctx.createRadialGradient(sunX - 10, sunY - 10, 0, sunX, sunY, sunRadius);
+    sunCore.addColorStop(0, '#FFFF80'); // Light yellow center
+    sunCore.addColorStop(0.5, '#FFD700'); // Gold
+    sunCore.addColorStop(1, '#FFA500'); // Orange edge
+    ctx.fillStyle = sunCore;
+    ctx.beginPath();
+    ctx.arc(sunX, sunY, sunRadius, 0, Math.PI * 2);
     ctx.fill();
     
     // Sun rays
-    ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 12; i++) {
-      const angle = (i * Math.PI * 2) / 12;
+    ctx.strokeStyle = 'rgba(255, 200, 50, 0.4)';
+    ctx.lineWidth = 4;
+    for (let i = 0; i < 16; i++) {
+      const angle = (i * Math.PI * 2) / 16;
       ctx.beginPath();
-      ctx.moveTo(w - 150 + Math.cos(angle) * 70, 100 + Math.sin(angle) * 70);
-      ctx.lineTo(w - 150 + Math.cos(angle) * 100, 100 + Math.sin(angle) * 100);
+      ctx.moveTo(sunX + Math.cos(angle) * (sunRadius + 10), sunY + Math.sin(angle) * (sunRadius + 10));
+      ctx.lineTo(sunX + Math.cos(angle) * (sunRadius + 40), sunY + Math.sin(angle) * (sunRadius + 40));
       ctx.stroke();
     }
 
     // Clouds
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
     const cloudPositions = [
       { x: 200 - (cameraX * 0.05), y: 80 },
       { x: 500 - (cameraX * 0.08), y: 120 },
@@ -189,24 +208,92 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
       ctx.restore();
     }
 
-    // Ocean waves in background (parallax)
-    ctx.fillStyle = '#4682B4'; // Steel Blue
+    // Mediterranean Sea - Multiple wave layers for depth
+    // Deep water (back layer)
+    const deepWaterGradient = ctx.createLinearGradient(0, h * 0.5, 0, h * 0.75);
+    deepWaterGradient.addColorStop(0, '#006994'); // Deep Mediterranean blue
+    deepWaterGradient.addColorStop(1, '#0077B6'); // Ocean blue
+    ctx.fillStyle = deepWaterGradient;
     ctx.beginPath();
     ctx.moveTo(0, h);
-    for (let i = 0; i <= w; i += 50) {
-      const offset = (i + cameraX * 0.3 + frameCountRef.current * 2);
-      const height = 150 + Math.sin(offset * 0.02) * 20;
-      ctx.lineTo(i, h - height);
+    for (let i = 0; i <= w; i += 40) {
+      const offset = (i + cameraX * 0.2 + frameCountRef.current * 1.5);
+      const height = h * 0.35 + Math.sin(offset * 0.015) * 15;
+      ctx.lineTo(i, height);
     }
     ctx.lineTo(w, h);
     ctx.fill();
+    
+    // Mid water layer
+    const midWaterGradient = ctx.createLinearGradient(0, h * 0.6, 0, h * 0.8);
+    midWaterGradient.addColorStop(0, '#0096C7'); // Bright blue
+    midWaterGradient.addColorStop(1, '#00B4D8'); // Turquoise
+    ctx.fillStyle = midWaterGradient;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let i = 0; i <= w; i += 30) {
+      const offset = (i + cameraX * 0.3 + frameCountRef.current * 2);
+      const height = h * 0.3 + Math.sin(offset * 0.02) * 12;
+      ctx.lineTo(i, height);
+    }
+    ctx.lineTo(w, h);
+    ctx.fill();
+    
+    // Shallow water / wave foam
+    ctx.fillStyle = '#48CAE4'; // Light turquoise
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let i = 0; i <= w; i += 25) {
+      const offset = (i + cameraX * 0.4 + frameCountRef.current * 2.5);
+      const height = h * 0.25 + Math.sin(offset * 0.025) * 8;
+      ctx.lineTo(i, height);
+    }
+    ctx.lineTo(w, h);
+    ctx.fill();
+    
+    // Wave foam/whitecaps
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    for (let i = 0; i <= w; i += 80) {
+      const offset = (i + cameraX * 0.4 + frameCountRef.current * 2.5);
+      const foamY = h * 0.25 + Math.sin(offset * 0.025) * 8;
+      ctx.beginPath();
+      ctx.ellipse(i, foamY, 20, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Sandy Beach - Malaga golden sand
+    const sandGradient = ctx.createLinearGradient(0, h * 0.75, 0, h);
+    sandGradient.addColorStop(0, '#F4D03F'); // Golden sand
+    sandGradient.addColorStop(0.3, '#E9C46A'); // Warm sand
+    sandGradient.addColorStop(1, '#D4A574'); // Darker sand at bottom
+    ctx.fillStyle = sandGradient;
+    ctx.beginPath();
+    ctx.moveTo(0, h * 0.78);
+    for (let i = 0; i <= w; i += 60) {
+      const offset = (i + cameraX * 0.5);
+      const height = h * 0.78 + Math.sin(offset * 0.01) * 5;
+      ctx.lineTo(i, height);
+    }
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.fill();
+    
+    // Beach texture - small pebbles/shells
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+    for (let i = 0; i < 30; i++) {
+      const pebbleX = ((i * 137 + cameraX * 0.5) % w);
+      const pebbleY = h * 0.8 + (i % 5) * 15;
+      ctx.beginPath();
+      ctx.ellipse(pebbleX, pebbleY, 3, 2, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Palm Trees (parallax background)
     const palmPositions = [300, 800, 1500, 2200, 3000, 3800, 4500, 5200, 6000];
     palmPositions.forEach(baseX => {
       const x = baseX - cameraX * 0.4;
       if (x > -100 && x < w + 100) {
-        drawPalmTree(ctx, x, h - 200);
+        drawPalmTree(ctx, x, h * 0.78 - 100);
       }
     });
   };
