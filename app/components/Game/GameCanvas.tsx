@@ -128,22 +128,55 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
     const w = ctx.canvas.width;
     const h = ctx.canvas.height;
 
-    // Sky Gradient
+    // Sky Gradient - Sunny Beach Sky
     const gradient = ctx.createLinearGradient(0, 0, 0, h);
-    gradient.addColorStop(0, '#0f172a'); // Dark Blue/Black
-    gradient.addColorStop(1, '#3b0764'); // Deep Purple
+    gradient.addColorStop(0, '#87CEEB'); // Sky Blue
+    gradient.addColorStop(0.7, '#B0E0E6'); // Powder Blue
+    gradient.addColorStop(1, '#F0E68C'); // Khaki (horizon)
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, w, h);
+
+    // Sun
+    ctx.fillStyle = '#FFD700'; // Gold
+    ctx.beginPath();
+    ctx.arc(w - 150, 100, 60, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Sun rays
+    ctx.strokeStyle = 'rgba(255, 215, 0, 0.3)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 12; i++) {
+      const angle = (i * Math.PI * 2) / 12;
+      ctx.beginPath();
+      ctx.moveTo(w - 150 + Math.cos(angle) * 70, 100 + Math.sin(angle) * 70);
+      ctx.lineTo(w - 150 + Math.cos(angle) * 100, 100 + Math.sin(angle) * 100);
+      ctx.stroke();
+    }
+
+    // Clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+    const cloudPositions = [
+      { x: 200 - (cameraX * 0.05), y: 80 },
+      { x: 500 - (cameraX * 0.08), y: 120 },
+      { x: 800 - (cameraX * 0.06), y: 60 },
+    ];
+    
+    cloudPositions.forEach(cloud => {
+      const cloudX = cloud.x % (w + 200);
+      ctx.beginPath();
+      ctx.arc(cloudX, cloud.y, 30, 0, Math.PI * 2);
+      ctx.arc(cloudX + 25, cloud.y, 35, 0, Math.PI * 2);
+      ctx.arc(cloudX + 50, cloud.y, 30, 0, Math.PI * 2);
+      ctx.fill();
+    });
 
     // Kilo Logo Background
     if (logoRef.current) {
       const logo = logoRef.current;
-      const scale = 1.5; // Large
+      const scale = 1.5;
       const scaledW = logo.width * scale;
       const scaledH = logo.height * scale;
       
-      // Center on screen with parallax offset
-      // We want it to stay relatively centered but move slightly to show depth
       const parallaxX = cameraX * 0.05;
       const parallaxY = cameraY * 0.05;
       
@@ -151,64 +184,98 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
       const y = (h / 2) - (scaledH / 2) - parallaxY;
       
       ctx.save();
-      ctx.globalAlpha = 0.2; // Subtle background
+      ctx.globalAlpha = 0.15;
       ctx.drawImage(logo, x, y, scaledW, scaledH);
       ctx.restore();
     }
 
-    // Parallax Stars/Particles
-    ctx.fillStyle = '#FFF';
-    for (let i = 0; i < 50; i++) {
-      const x = ((i * 137) - cameraX * 0.1) % w; // Fixed parallax direction
-      const finalX = x < 0 ? x + w : x;
-      const y = (i * 31) % (h / 2);
-      ctx.globalAlpha = Math.random() * 0.5 + 0.2;
-      ctx.fillRect(finalX, y, 2, 2);
-    }
-    ctx.globalAlpha = 1.0;
-
-    // Parallax Mountains (Far)
-    ctx.fillStyle = '#1e1b4b'; // Dark Indigo
-    ctx.beginPath();
-    ctx.moveTo(0, h);
-    for (let i = 0; i <= w; i += 100) {
-      const offset = (i + cameraX * 0.2);
-      const height = 100 + Math.sin(offset * 0.01) * 50;
-      ctx.lineTo(i, h - height);
-    }
-    ctx.lineTo(w, h);
-    ctx.fill();
-
-    // Parallax Hills (Near)
-    ctx.fillStyle = '#312e81'; // Indigo
+    // Ocean waves in background (parallax)
+    ctx.fillStyle = '#4682B4'; // Steel Blue
     ctx.beginPath();
     ctx.moveTo(0, h);
     for (let i = 0; i <= w; i += 50) {
-      const offset = (i + cameraX * 0.5);
-      const height = 50 + Math.sin(offset * 0.02) * 30;
+      const offset = (i + cameraX * 0.3 + frameCountRef.current * 2);
+      const height = 150 + Math.sin(offset * 0.02) * 20;
       ctx.lineTo(i, h - height);
     }
     ctx.lineTo(w, h);
     ctx.fill();
+
+    // Palm Trees (parallax background)
+    const palmPositions = [300, 800, 1500, 2200, 3000, 3800, 4500, 5200, 6000];
+    palmPositions.forEach(baseX => {
+      const x = baseX - cameraX * 0.4;
+      if (x > -100 && x < w + 100) {
+        drawPalmTree(ctx, x, h - 200);
+      }
+    });
+  };
+
+  const drawPalmTree = (ctx: CanvasRenderingContext2D, x: number, y: number) => {
+    // Trunk
+    ctx.fillStyle = '#8B4513'; // Saddle Brown
+    ctx.fillRect(x - 10, y, 20, 100);
+    
+    // Trunk texture
+    ctx.strokeStyle = '#654321';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(x, y + i * 20, 12, 0, Math.PI);
+      ctx.stroke();
+    }
+    
+    // Palm fronds
+    ctx.fillStyle = '#228B22'; // Forest Green
+    ctx.strokeStyle = '#006400'; // Dark Green
+    ctx.lineWidth = 3;
+    
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI * 2) / 8;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      
+      // Frond shape
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(20, -10, 40, -30);
+      ctx.quadraticCurveTo(50, -35, 60, -30);
+      ctx.quadraticCurveTo(40, -25, 20, -5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      
+      ctx.restore();
+    }
   };
 
   const drawPlatform = (ctx: CanvasRenderingContext2D, entity: LevelEntity, cameraX: number, cameraY: number) => {
     const x = entity.x - cameraX;
     const y = entity.y - cameraY;
     
-    // 3D Effect: Top Face
-    ctx.fillStyle = '#fbbf24'; // Amber 400 (Light Top)
+    // Sandy beach platform
+    // Top Face - Light sand
+    ctx.fillStyle = '#F4A460'; // Sandy Brown
     ctx.fillRect(x, y, entity.w, 5);
 
-    // Front Face
+    // Front Face - Gradient sand
     const gradient = ctx.createLinearGradient(x, y, x, y + entity.h);
-    gradient.addColorStop(0, '#d97706'); // Amber 600
-    gradient.addColorStop(1, '#92400e'); // Amber 800
+    gradient.addColorStop(0, '#DEB887'); // Burlywood
+    gradient.addColorStop(1, '#D2691E'); // Chocolate
     ctx.fillStyle = gradient;
     ctx.fillRect(x, y + 5, entity.w, entity.h - 5);
 
-    // Border/Detail
-    ctx.strokeStyle = '#78350f';
+    // Add some sand texture (dots)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+    for (let i = 0; i < entity.w / 20; i++) {
+      const dotX = x + (i * 20) + Math.random() * 15;
+      const dotY = y + Math.random() * entity.h;
+      ctx.fillRect(dotX, dotY, 2, 2);
+    }
+
+    // Border
+    ctx.strokeStyle = '#8B4513';
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, entity.w, entity.h);
   };
@@ -223,33 +290,85 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
     // Shadow
     ctx.fillStyle = 'rgba(0,0,0,0.3)';
     ctx.beginPath();
-    ctx.ellipse(cx, y + p.height, p.width / 1.5, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, y + p.height + 5, p.width * 1.5, 5, 0, 0, Math.PI * 2);
     ctx.fill();
-
-    // Body Color
-    ctx.fillStyle = '#eab308'; // Yellow 500
 
     // Animation Offset
-    const bob = Math.sin(frameCountRef.current * 0.2) * (Math.abs(p.vx) > 0.1 ? 3 : 1);
+    const bob = Math.sin(frameCountRef.current * 0.2) * (Math.abs(p.vx) > 0.1 ? 2 : 0.5);
+    const tilt = Math.sin(frameCountRef.current * 0.15) * 3;
 
-    // Legs
-    const legOffset = Math.sin(frameCountRef.current * 0.4) * 10 * (Math.abs(p.vx) > 0.1 ? 1 : 0);
-    ctx.fillRect(cx - 8 + legOffset, y + 30, 6, 20); // Left Leg
-    ctx.fillRect(cx + 2 - legOffset, y + 30, 6, 20); // Right Leg
+    // SURFBOARD
+    ctx.save();
+    ctx.translate(cx, y + p.height - 5);
+    ctx.rotate(tilt * 0.02); // Slight tilt
+    
+    // Surfboard shape
+    ctx.fillStyle = '#00CED1'; // Dark Turquoise
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 35, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Surfboard stripe
+    ctx.fillStyle = '#FFD700'; // Gold
+    ctx.fillRect(-30, -2, 60, 4);
+    
+    // Surfboard outline
+    ctx.strokeStyle = '#008B8B';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 35, 8, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    
+    ctx.restore();
 
-    // Torso
-    ctx.fillRect(cx - 10, y + 15 + bob, 20, 20);
+    // SURFER BODY
+    // Legs (bent, surfing stance)
+    ctx.fillStyle = '#FF6347'; // Tomato (swim trunks)
+    const legBend = Math.abs(p.vx) > 0.1 ? 5 : 0;
+    ctx.fillRect(cx - 8, y + 30 + bob, 6, 15); // Left Leg
+    ctx.fillRect(cx + 2, y + 32 + bob, 6, 13); // Right Leg (slightly bent)
+
+    // Torso (leaning forward)
+    ctx.fillStyle = '#FFE4B5'; // Moccasin (skin tone)
+    ctx.fillRect(cx - 10, y + 15 + bob, 20, 18);
+
+    // Arms (outstretched for balance)
+    ctx.strokeStyle = '#FFE4B5';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    
+    // Left arm
+    ctx.beginPath();
+    ctx.moveTo(cx - 10, y + 20 + bob);
+    ctx.lineTo(cx - 20, y + 15 + bob);
+    ctx.stroke();
+    
+    // Right arm
+    ctx.beginPath();
+    ctx.moveTo(cx + 10, y + 20 + bob);
+    ctx.lineTo(cx + 20, y + 15 + bob);
+    ctx.stroke();
 
     // Head
-    ctx.fillStyle = '#fef08a'; // Yellow 200
+    ctx.fillStyle = '#FFE4B5'; // Moccasin
     ctx.beginPath();
-    ctx.arc(cx, y + 10 + bob, 12, 0, Math.PI * 2);
+    ctx.arc(cx, y + 10 + bob, 10, 0, Math.PI * 2);
     ctx.fill();
 
-    // Eyes (Directional)
+    // Sunglasses
     ctx.fillStyle = '#000';
-    const eyeDir = p.facing === 1 ? 4 : -4;
-    ctx.fillRect(cx + eyeDir - 2, y + 8 + bob, 4, 4);
+    ctx.fillRect(cx - 8, y + 9 + bob, 6, 3);
+    ctx.fillRect(cx + 2, y + 9 + bob, 6, 3);
+    
+    // Sunglasses bridge
+    ctx.fillRect(cx - 2, y + 10 + bob, 4, 1);
+
+    // Hair
+    ctx.fillStyle = '#8B4513'; // Saddle Brown
+    ctx.beginPath();
+    ctx.arc(cx - 3, y + 4 + bob, 6, 0, Math.PI);
+    ctx.arc(cx + 3, y + 4 + bob, 6, 0, Math.PI);
+    ctx.fill();
 
     ctx.restore();
   };
@@ -260,25 +379,155 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
     const cx = x + m.w / 2;
     const cy = y + m.h / 2;
 
-    // Spiky Body
-    ctx.fillStyle = '#ef4444'; // Red 500
+    // Animate crab legs
+    const legWave = Math.sin(frameCountRef.current * 0.3 + m.x * 0.1) * 3;
+
+    ctx.save();
+
+    // CRAB BODY
+    ctx.fillStyle = '#DC143C'; // Crimson
     ctx.beginPath();
-    ctx.moveTo(cx, y); // Top
-    ctx.lineTo(x + m.w, cy); // Right
-    ctx.lineTo(cx, y + m.h); // Bottom
-    ctx.lineTo(x, cy); // Left
+    ctx.ellipse(cx, cy, m.w / 2.5, m.h / 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Body outline
+    ctx.strokeStyle = '#8B0000'; // Dark Red
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Shell pattern
+    ctx.fillStyle = '#B22222'; // Firebrick
+    ctx.beginPath();
+    ctx.arc(cx - 5, cy - 3, 4, 0, Math.PI * 2);
+    ctx.arc(cx + 5, cy - 3, 4, 0, Math.PI * 2);
+    ctx.arc(cx, cy + 3, 4, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner Core
-    ctx.fillStyle = '#7f1d1d'; // Red 900
+    // CLAWS
+    ctx.fillStyle = '#DC143C';
+    ctx.strokeStyle = '#8B0000';
+    ctx.lineWidth = 2;
+    
+    // Left claw
+    ctx.save();
+    ctx.translate(cx - m.w / 3, cy);
+    ctx.rotate(-0.3 + legWave * 0.02);
+    
+    // Claw arm
+    ctx.fillRect(-8, -3, 12, 6);
+    ctx.strokeRect(-8, -3, 12, 6);
+    
+    // Claw pincer
     ctx.beginPath();
-    ctx.arc(cx, cy, 10, 0, Math.PI * 2);
+    ctx.moveTo(-8, -3);
+    ctx.lineTo(-15, -8);
+    ctx.lineTo(-12, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    
+    ctx.beginPath();
+    ctx.moveTo(-8, 3);
+    ctx.lineTo(-15, 8);
+    ctx.lineTo(-12, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    
+    // Right claw
+    ctx.save();
+    ctx.translate(cx + m.w / 3, cy);
+    ctx.rotate(0.3 - legWave * 0.02);
+    
+    // Claw arm
+    ctx.fillRect(-4, -3, 12, 6);
+    ctx.strokeRect(-4, -3, 12, 6);
+    
+    // Claw pincer
+    ctx.beginPath();
+    ctx.moveTo(8, -3);
+    ctx.lineTo(15, -8);
+    ctx.lineTo(12, -3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    
+    ctx.beginPath();
+    ctx.moveTo(8, 3);
+    ctx.lineTo(15, 8);
+    ctx.lineTo(12, 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // LEGS (4 on each side)
+    ctx.strokeStyle = '#DC143C';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    
+    for (let i = 0; i < 4; i++) {
+      const legY = cy - 8 + i * 5;
+      const legLength = 12;
+      
+      // Left legs
+      ctx.beginPath();
+      ctx.moveTo(cx - m.w / 4, legY);
+      ctx.lineTo(cx - m.w / 4 - legLength, legY + 8 + legWave);
+      ctx.stroke();
+      
+      // Right legs
+      ctx.beginPath();
+      ctx.moveTo(cx + m.w / 4, legY);
+      ctx.lineTo(cx + m.w / 4 + legLength, legY + 8 - legWave);
+      ctx.stroke();
+    }
+
+    // EYES (on stalks)
+    ctx.fillStyle = '#DC143C';
+    ctx.strokeStyle = '#8B0000';
+    ctx.lineWidth = 2;
+    
+    // Left eye stalk
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy - m.h / 3);
+    ctx.lineTo(cx - 8, cy - m.h / 3 - 8);
+    ctx.stroke();
+    
+    // Left eye
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath();
+    ctx.arc(cx - 8, cy - m.h / 3 - 8, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(cx - 8, cy - m.h / 3 - 8, 2, 0, Math.PI * 2);
+    ctx.fill();
+    
+    // Right eye stalk
+    ctx.strokeStyle = '#8B0000';
+    ctx.beginPath();
+    ctx.moveTo(cx + 8, cy - m.h / 3);
+    ctx.lineTo(cx + 8, cy - m.h / 3 - 8);
+    ctx.stroke();
+    
+    // Right eye
+    ctx.fillStyle = '#FFF';
+    ctx.beginPath();
+    ctx.arc(cx + 8, cy - m.h / 3 - 8, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#8B0000';
+    ctx.stroke();
+    
+    ctx.fillStyle = '#000';
+    ctx.beginPath();
+    ctx.arc(cx + 8, cy - m.h / 3 - 8, 2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Angry Eyes
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(cx - 8, cy - 5, 5, 5);
-    ctx.fillRect(cx + 3, cy - 5, 5, 5);
+    ctx.restore();
   };
 
   // --- GAME LOOP ---
@@ -465,27 +714,77 @@ const GameCanvas: React.FC<GameCanvasProps> = ({ gameState, setGameState, jumpMo
       if (entity.type === 'platform') {
         drawPlatform(ctx, entity, cameraX, cameraY);
       } else if (entity.type === 'hazard') {
-        ctx.fillStyle = '#ef4444'; // Red
+        // Draw sea urchins/coral
         const x = entity.x - cameraX;
         const y = entity.y - cameraY;
-        // Draw spikes
-        const spikeWidth = 20;
-        const spikes = entity.w / spikeWidth;
-        ctx.beginPath();
-        for(let i=0; i<spikes; i++) {
-            ctx.moveTo(x + (i * spikeWidth), y + entity.h);
-            ctx.lineTo(x + (i * spikeWidth) + (spikeWidth/2), y);
-            ctx.lineTo(x + ((i+1) * spikeWidth), y + entity.h);
+        const urchinSize = 15;
+        const urchins = entity.w / (urchinSize * 2);
+        
+        for(let i=0; i<urchins; i++) {
+          const urchinX = x + (i * urchinSize * 2) + urchinSize;
+          const urchinY = y + entity.h / 2;
+          
+          // Urchin body
+          ctx.fillStyle = '#8B008B'; // Dark Magenta
+          ctx.beginPath();
+          ctx.arc(urchinX, urchinY, urchinSize / 2, 0, Math.PI * 2);
+          ctx.fill();
+          
+          // Urchin spikes
+          ctx.strokeStyle = '#4B0082'; // Indigo
+          ctx.lineWidth = 2;
+          for(let j=0; j<12; j++) {
+            const angle = (j * Math.PI * 2) / 12;
+            ctx.beginPath();
+            ctx.moveTo(urchinX, urchinY);
+            ctx.lineTo(
+              urchinX + Math.cos(angle) * urchinSize,
+              urchinY + Math.sin(angle) * urchinSize
+            );
+            ctx.stroke();
+          }
         }
-        ctx.fill();
       } else if (entity.type === 'goal') {
-        ctx.fillStyle = '#22c55e'; // Green
+        // Draw beach flag/treasure
         const x = entity.x - cameraX;
         const y = entity.y - cameraY;
-        ctx.fillRect(x, y, entity.w, entity.h);
-        ctx.strokeStyle = '#fff';
+        
+        // Flag pole
+        ctx.strokeStyle = '#8B4513'; // Saddle Brown
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(x + entity.w / 2, y + entity.h);
+        ctx.lineTo(x + entity.w / 2, y);
+        ctx.stroke();
+        
+        // Flag
+        ctx.fillStyle = '#FFD700'; // Gold
+        ctx.beginPath();
+        ctx.moveTo(x + entity.w / 2, y);
+        ctx.lineTo(x + entity.w / 2 + 30, y + 10);
+        ctx.lineTo(x + entity.w / 2, y + 20);
+        ctx.closePath();
+        ctx.fill();
+        
+        ctx.strokeStyle = '#FFA500'; // Orange
         ctx.lineWidth = 2;
-        ctx.strokeRect(x, y, entity.w, entity.h);
+        ctx.stroke();
+        
+        // Treasure chest base
+        ctx.fillStyle = '#8B4513';
+        ctx.fillRect(x + 5, y + entity.h - 20, entity.w - 10, 20);
+        
+        // Chest lid
+        ctx.fillStyle = '#A0522D';
+        ctx.fillRect(x + 5, y + entity.h - 25, entity.w - 10, 8);
+        
+        // Gold coins/sparkles
+        ctx.fillStyle = '#FFD700';
+        ctx.beginPath();
+        ctx.arc(x + entity.w / 2 - 5, y + entity.h - 12, 3, 0, Math.PI * 2);
+        ctx.arc(x + entity.w / 2 + 5, y + entity.h - 12, 3, 0, Math.PI * 2);
+        ctx.arc(x + entity.w / 2, y + entity.h - 8, 3, 0, Math.PI * 2);
+        ctx.fill();
       }
     });
 
