@@ -46,6 +46,12 @@ export interface CompletionData {
   points: number;
 }
 
+export interface HudData {
+  elapsedTime: number;  // seconds since game start
+  score: number;        // live score (decreases with time)
+  progress: number;     // 0-1 ratio of player X / level width
+}
+
 export interface GameConfig {
   gravity: number;
   friction: number;
